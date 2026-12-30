@@ -694,3 +694,50 @@ func TestGroupOpacity(t *testing.T) {
 		})
 	}
 }
+
+func TestStylePrecedence(t *testing.T) {
+	// The style attribute overrides the classes, which override the other
+	// attributes. The last rule of the style sheet for any of the classes wins.
+	const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">` +
+		`<style>.blue{fill:blue} .red{fill:red} .half{fill-opacity:0.5}</style>` +
+		`<rect width="20" height="20" %s/></svg>`
+	red, blue := color.RGBA{255, 0, 0, 255}, color.RGBA{0, 0, 255, 255}
+	for _, tc := range []struct {
+		attrs string
+		want  color.RGBA
+	}{
+		{`style="fill:red" fill="blue"`, red},
+		{`fill="blue" style="fill:red"`, red},
+		{`class="blue" style="fill:red"`, red},
+		{`style="fill:red" class="blue"`, red},
+		{`class="red" fill="blue"`, red},
+		{`fill="blue" class="red"`, red},
+		{`class="red blue"`, red},
+		{`class="blue red"`, red},
+		{`class=" blue  other "`, blue},
+		{`class="half blue" fill-opacity="0.5"`, color.RGBA{0, 0, 127, 127}},
+		{`class="half blue"`, color.RGBA{0, 0, 127, 127}},
+	} {
+		t.Run(tc.attrs, func(t *testing.T) {
+			img := drawSVG(t, fmt.Sprintf(doc, tc.attrs))
+			if got := img.At(10, 10); got != tc.want {
+				t.Errorf("%v, want %v", got, tc.want)
+			}
+		})
+	}
+	t.Run("fill-opacity in a group", func(t *testing.T) {
+		img := drawSVG(t, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">`+
+			`<g fill-opacity="0.2"><rect width="20" height="20" fill="red" fill-opacity="1"/></g></svg>`)
+		if got := img.At(10, 10); got != red {
+			t.Errorf("%v, want %v", got, red)
+		}
+	})
+	t.Run("two style elements", func(t *testing.T) {
+		img := drawSVG(t, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">`+
+			`<style>.a{fill:red}</style><style>.b{stroke:blue}</style>`+
+			`<rect width="20" height="20" class="a"/></svg>`)
+		if got := img.At(10, 10); got != red {
+			t.Errorf("%v, want %v", got, red)
+		}
+	})
+}

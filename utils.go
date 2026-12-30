@@ -403,8 +403,9 @@ func splitOnCommaOrSpace(s string) []string {
 		})
 }
 
-func parseClasses(data string) (map[string]styleAttribute, error) {
-	res := map[string]styleAttribute{}
+// parseClasses returns the class rules of a style sheet in their order.
+func parseClasses(data string) ([]classRule, error) {
+	var res []classRule
 	arr := strings.Split(data, "}")
 	for _, v := range arr {
 		v = strings.TrimSpace(v)
@@ -427,12 +428,7 @@ func parseClasses(data string) (map[string]styleAttribute, error) {
 			if len(class) > 0 && class[0] == '.' {
 				class = class[1:]
 			}
-			for attrKey, attrVal := range attrMap {
-				if res[class] == nil {
-					res[class] = make(styleAttribute, len(attrMap))
-				}
-				res[class][attrKey] = attrVal
-			}
+			res = append(res, classRule{class, attrMap})
 		}
 	}
 	return res, nil

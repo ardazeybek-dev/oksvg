@@ -36,6 +36,12 @@ type PathStyle struct {
 // styleAttribute describes draw options, such as {"fill":"black"; "stroke":"white"}.
 type styleAttribute = map[string]string
 
+// classRule holds the draw options that a style sheet gives to a class.
+type classRule struct {
+	name  string
+	attrs styleAttribute
+}
+
 // DefaultStyle sets the default PathStyle to fill black, nonzero winding rule,
 // full opacity, no stroke, a stroke width of 1, ButtCap line end and Miter line
 // connect with a miter limit of 4, as the SVG specification defines them.
