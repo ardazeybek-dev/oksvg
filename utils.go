@@ -202,6 +202,18 @@ func resolveLength(v string, ref float64) (float64, error) {
 	return f / 100 * ref, nil
 }
 
+// autoRadii gives a corner or ellipse radius that is not specified, which is
+// passed as a negative number, the value of the other one.
+func autoRadii(rx, ry float64) (float64, float64) {
+	if rx < 0 {
+		rx = ry
+	}
+	if ry < 0 {
+		ry = rx
+	}
+	return rx, ry
+}
+
 // resolvePercentList rewrites the percentage entries of an SVG length list,
 // such as the points of a polygon, into absolute numbers so the plain number
 // scanners can read the result. Entries alternate between the two reference

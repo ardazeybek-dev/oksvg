@@ -694,3 +694,27 @@ func TestGroupOpacity(t *testing.T) {
 		})
 	}
 }
+
+func TestSingleRadius(t *testing.T) {
+	// A radius that is not specified takes the length of the other one, after a
+	// percentage is resolved.
+	const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20">%s</svg>`
+	for _, tc := range []struct{ name, body, same string }{
+		{"rect rx", `<rect width="40" height="20" rx="6"/>`, `<rect width="40" height="20" rx="6" ry="6"/>`},
+		{"rect ry", `<rect width="40" height="20" ry="6"/>`, `<rect width="40" height="20" rx="6" ry="6"/>`},
+		{"rect rx percentage", `<rect width="40" height="20" rx="20%"/>`, `<rect width="40" height="20" rx="8" ry="8"/>`},
+		{"rect rx larger than half the height", `<rect width="40" height="20" rx="15"/>`, `<rect width="40" height="20" rx="15" ry="10"/>`},
+		{"rect ry zero", `<rect width="40" height="20" rx="6" ry="0"/>`, `<rect width="40" height="20"/>`},
+		{"ellipse rx", `<ellipse cx="20" cy="10" rx="8"/>`, `<circle cx="20" cy="10" r="8"/>`},
+		{"ellipse ry", `<ellipse cx="20" cy="10" ry="8"/>`, `<circle cx="20" cy="10" r="8"/>`},
+		{"ellipse ry zero", `<ellipse cx="20" cy="10" rx="8" ry="0"/>`, ``},
+		{"ellipse without radius", `<ellipse cx="20" cy="10"/>`, ``},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, want := drawSVG(t, fmt.Sprintf(doc, tc.body)), drawSVG(t, fmt.Sprintf(doc, tc.same))
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("%s is not drawn like %s", tc.body, tc.same)
+			}
+		})
+	}
+}

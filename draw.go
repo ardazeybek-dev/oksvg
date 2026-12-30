@@ -194,7 +194,8 @@ var (
 	gF svgFunc = func(*IconCursor, []xml.Attr) error { return nil } // g does nothing but push the style
 
 	rectF svgFunc = func(c *IconCursor, attrs []xml.Attr) error {
-		var x, y, w, h, rx, ry float64
+		var x, y, w, h float64
+		rx, ry := -1.0, -1.0 // negative means not specified
 		var err error
 		vbW, vbH := c.icon.ViewBox.W, c.icon.ViewBox.H
 		for _, attr := range attrs {
@@ -219,12 +220,14 @@ var (
 		if w == 0 || h == 0 {
 			return nil
 		}
+		rx, ry = autoRadii(rx, ry)
 		rasterx.AddRoundRect(x, y, w+x, h+y, rx, ry, 0, rasterx.RoundGap, &c.Path)
 		return nil
 	}
 
 	circleF svgFunc = func(c *IconCursor, attrs []xml.Attr) error {
-		var cx, cy, rx, ry float64
+		var cx, cy float64
+		rx, ry := -1.0, -1.0 // negative means not specified
 		var err error
 		vbW, vbH := c.icon.ViewBox.W, c.icon.ViewBox.H
 		for _, attr := range attrs {
@@ -245,7 +248,8 @@ var (
 				return err
 			}
 		}
-		if rx == 0 || ry == 0 { // not drawn, but not an error
+		rx, ry = autoRadii(rx, ry)
+		if rx <= 0 || ry <= 0 { // not drawn, but not an error
 			return nil
 		}
 		c.EllipseAt(cx, cy, rx, ry)
